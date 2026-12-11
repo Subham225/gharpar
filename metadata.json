@@ -1,0 +1,6 @@
+{
+  "name": "GHAR PE | Handcrafted On-Demand Home Services",
+  "description": "Premium on-demand home services inspired by Urban Company. Gardening, Electrician, Packers & Movers, Homemade Food, and House Help with instant custom WhatsApp booking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

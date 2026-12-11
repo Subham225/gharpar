@@ -1,0 +1,286 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Health check probe used by testConnection() on startup
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Reusable validation & auth primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'subhamdiscord09@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDeviceId(deviceId) {
+      return deviceId is string && deviceId.size() >= 24 && deviceId.size() <= 64 && deviceId.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidBoundedStringList(arr, maxItems, maxItemLen) {
+      return arr is list
+        && arr.size() <= maxItems
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= maxItemLen));
+    }
+
+    function isValidDeviceCart(data, pathDeviceId) {
+      return data.keys().hasAll(['deviceId', 'city', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['deviceId', 'city', 'createdAt', 'updatedAt'])
+        && data.deviceId == pathDeviceId
+        && isValidDeviceId(data.deviceId)
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCartItem(data) {
+      return data.keys().hasAll([
+          'serviceId', 'serviceTitle', 'categoryId', 'categoryName',
+          'basePrice', 'calculatedPrice', 'priceSuffix', 'quantity',
+          'selectedOptions', 'locality', 'preferredSlot', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'serviceId', 'serviceTitle', 'categoryId', 'categoryName',
+          'basePrice', 'calculatedPrice', 'priceSuffix', 'quantity',
+          'selectedOptions', 'locality', 'preferredSlot', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.serviceId) && data.serviceId.size() <= 64
+        && data.serviceTitle is string && data.serviceTitle.size() >= 2 && data.serviceTitle.size() <= 120
+        && isValidId(data.categoryId) && data.categoryId.size() <= 64
+        && data.categoryName is string && data.categoryName.size() >= 2 && data.categoryName.size() <= 80
+        && data.basePrice is number && data.basePrice >= 0 && data.basePrice <= 5000000
+        && data.calculatedPrice is number && data.calculatedPrice >= 0 && data.calculatedPrice <= 5000000
+        && data.priceSuffix is string && data.priceSuffix.size() >= 1 && data.priceSuffix.size() <= 80
+        && data.quantity is number && data.quantity >= 1 && data.quantity <= 50
+        && isValidBoundedStringList(data.selectedOptions, 10, 140)
+        && data.locality is string && data.locality.size() <= 80
+        && data.preferredSlot is string && data.preferredSlot.size() <= 60
+        && data.notes is string && data.notes.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data, pathCategoryId) {
+      return data.keys().hasAll([
+          'id', 'name', 'tagline', 'description', 'heroImage', 'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'tagline', 'description', 'heroImage', 'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id.size() <= 64
+        && data.id == pathCategoryId
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
+        && data.tagline is string && data.tagline.size() >= 2 && data.tagline.size() <= 160
+        && data.description is string && data.description.size() >= 2 && data.description.size() <= 600
+        && data.heroImage is string && data.heroImage.size() >= 0 && data.heroImage.size() <= 300000
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidService(data, pathServiceId) {
+      return data.keys().hasAll([
+          'id', 'categoryId', 'title', 'tagline', 'description', 'image',
+          'priceSuffix', 'duration', 'rating', 'reviewsCount', 'badge',
+          'included', 'excluded', 'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'categoryId', 'title', 'tagline', 'description', 'image',
+          'priceSuffix', 'duration', 'rating', 'reviewsCount', 'badge',
+          'included', 'excluded', 'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id.size() <= 64
+        && data.id == pathServiceId
+        && isValidId(data.categoryId) && data.categoryId.size() <= 64
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.tagline is string && data.tagline.size() >= 2 && data.tagline.size() <= 180
+        && data.description is string && data.description.size() >= 2 && data.description.size() <= 1000
+        && data.image is string && data.image.size() >= 0 && data.image.size() <= 300000
+        && data.priceSuffix is string && data.priceSuffix.size() >= 1 && data.priceSuffix.size() <= 80
+        && data.duration is string && data.duration.size() >= 1 && data.duration.size() <= 80
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.reviewsCount is number && data.reviewsCount >= 0 && data.reviewsCount <= 1000000
+        && data.badge is string && data.badge.size() <= 60
+        && isValidBoundedStringList(data.included, 12, 200)
+        && isValidBoundedStringList(data.excluded, 12, 200)
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+          'catalogSeeded', 'brandTagline', 'heroSubtitle',
+          'heroSlideImages', 'heroSlideCaptions', 'heroSlideTags',
+          'electricianTitle', 'electricianDescription', 'electricianImage',
+          'moversTitle', 'moversDescription', 'moversImage',
+          'turnkeyTitle', 'turnkeyDescription', 'turnkeyImage',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'catalogSeeded', 'brandTagline', 'heroSubtitle',
+          'heroSlideImages', 'heroSlideCaptions', 'heroSlideTags',
+          'electricianTitle', 'electricianDescription', 'electricianImage',
+          'moversTitle', 'moversDescription', 'moversImage',
+          'turnkeyTitle', 'turnkeyDescription', 'turnkeyImage',
+          'updatedAt'
+        ])
+        && data.catalogSeeded is bool
+        && data.brandTagline is string && data.brandTagline.size() >= 2 && data.brandTagline.size() <= 120
+        && data.heroSubtitle is string && data.heroSubtitle.size() >= 2 && data.heroSubtitle.size() <= 400
+        && isValidBoundedStringList(data.heroSlideImages, 6, 300000)
+        && isValidBoundedStringList(data.heroSlideCaptions, 6, 160)
+        && isValidBoundedStringList(data.heroSlideTags, 6, 60)
+        && data.electricianTitle is string && data.electricianTitle.size() >= 2 && data.electricianTitle.size() <= 100
+        && data.electricianDescription is string && data.electricianDescription.size() >= 2 && data.electricianDescription.size() <= 400
+        && data.electricianImage is string && data.electricianImage.size() >= 0 && data.electricianImage.size() <= 300000
+        && data.moversTitle is string && data.moversTitle.size() >= 2 && data.moversTitle.size() <= 100
+        && data.moversDescription is string && data.moversDescription.size() >= 2 && data.moversDescription.size() <= 400
+        && data.moversImage is string && data.moversImage.size() >= 0 && data.moversImage.size() <= 300000
+        && data.turnkeyTitle is string && data.turnkeyTitle.size() >= 2 && data.turnkeyTitle.size() <= 100
+        && data.turnkeyDescription is string && data.turnkeyDescription.size() >= 2 && data.turnkeyDescription.size() <= 500
+        && data.turnkeyImage is string && data.turnkeyImage.size() >= 0 && data.turnkeyImage.size() <= 300000
+        && data.updatedAt is timestamp;
+    }
+
+    // Admin allowlist (read own doc only; managed via Firebase Console)
+    match /admins/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // Publicly readable Categories (Admin-only write)
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(categoryId)
+        && isValidCategory(incoming(), categoryId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(categoryId)
+        && isValidCategory(incoming(), categoryId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'tagline', 'description', 'heroImage', 'sortOrder', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    // Publicly readable Services (Admin-only write)
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(serviceId)
+        && isValidService(incoming(), serviceId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(serviceId)
+        && isValidService(incoming(), serviceId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'categoryId', 'title', 'tagline', 'description', 'image',
+          'priceSuffix', 'duration', 'rating', 'reviewsCount', 'badge',
+          'included', 'excluded', 'sortOrder', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(serviceId);
+    }
+
+    // Publicly readable Site Config (Admin-only write)
+    match /siteConfig/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(docId)
+        && isValidSiteConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(docId)
+        && isValidSiteConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'catalogSeeded', 'brandTagline', 'heroSubtitle',
+          'heroSlideImages', 'heroSlideCaptions', 'heroSlideTags',
+          'electricianTitle', 'electricianDescription', 'electricianImage',
+          'moversTitle', 'moversDescription', 'moversImage',
+          'turnkeyTitle', 'turnkeyDescription', 'turnkeyImage',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    // Device-scoped persistent carts (cannot list root /deviceCarts)
+    match /deviceCarts/{deviceId} {
+      allow list: if false;
+      allow get: if isValidDeviceId(deviceId);
+      allow create: if isValidDeviceId(deviceId)
+        && isValidDeviceCart(incoming(), deviceId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidDeviceId(deviceId)
+        && isValidDeviceCart(incoming(), deviceId)
+        && incoming().deviceId == existing().deviceId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['city', 'updatedAt']);
+      allow delete: if false;
+
+      // Saved service items inside this device's cart
+      match /items/{itemId} {
+        allow get: if isValidDeviceId(deviceId) && isValidId(itemId);
+        allow list: if isValidDeviceId(deviceId);
+        allow create: if isValidDeviceId(deviceId)
+          && isValidId(itemId)
+          && isValidCartItem(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidDeviceId(deviceId)
+          && isValidId(itemId)
+          && isValidCartItem(incoming())
+          && incoming().serviceId == existing().serviceId
+          && incoming().categoryId == existing().categoryId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'selectedOptions', 'calculatedPrice', 'quantity',
+            'locality', 'preferredSlot', 'notes', 'updatedAt'
+          ]);
+        allow delete: if isValidDeviceId(deviceId) && isValidId(itemId);
+      }
+    }
+  }
+}

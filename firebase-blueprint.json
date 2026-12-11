@@ -1,0 +1,422 @@
+{
+  "entities": {
+    "DeviceCart": {
+      "title": "DeviceCart",
+      "description": "Metadata for a device-persistent Ghar Pe service cart.",
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "type": "string",
+          "description": "Cryptographically random device identifier stored locally on the user's browser.",
+          "minLength": 24,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "city": {
+          "type": "string",
+          "description": "Selected service city (default Kolkata).",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["deviceId", "city", "createdAt", "updatedAt"]
+    },
+    "CartItem": {
+      "title": "CartItem",
+      "description": "A saved home service item persisted in the device cart.",
+      "type": "object",
+      "properties": {
+        "serviceId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serviceTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "categoryName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "basePrice": {
+          "type": "number",
+          "description": "Base service price in INR (0 when quote-based)."
+        },
+        "calculatedPrice": {
+          "type": "number",
+          "description": "Unit price including selected customizations in INR."
+        },
+        "priceSuffix": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Quantity of service units (1 to 50)."
+        },
+        "selectedOptions": {
+          "type": "array",
+          "description": "Bounded list of selected option labels."
+        },
+        "locality": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "preferredSlot": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "serviceId",
+        "serviceTitle",
+        "categoryId",
+        "categoryName",
+        "basePrice",
+        "calculatedPrice",
+        "priceSuffix",
+        "quantity",
+        "selectedOptions",
+        "locality",
+        "preferredSlot",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CategoryDoc": {
+      "title": "CategoryDoc",
+      "description": "Publicly visible service category managed via the Admin Panel.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "tagline": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 600
+        },
+        "heroImage": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300000
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "tagline",
+        "description",
+        "heroImage",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ServiceDoc": {
+      "title": "ServiceDoc",
+      "description": "Publicly visible home service item managed via the Admin Panel.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "tagline": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180
+        },
+        "description": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1000
+        },
+        "image": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300000
+        },
+        "priceSuffix": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "duration": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "rating": {
+          "type": "number"
+        },
+        "reviewsCount": {
+          "type": "number"
+        },
+        "badge": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "included": {
+          "type": "array",
+          "description": "Bounded list of included service points (max 12)."
+        },
+        "excluded": {
+          "type": "array",
+          "description": "Bounded list of excluded items or notes (max 12)."
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "categoryId",
+        "title",
+        "tagline",
+        "description",
+        "image",
+        "priceSuffix",
+        "duration",
+        "rating",
+        "reviewsCount",
+        "badge",
+        "included",
+        "excluded",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteConfigDoc": {
+      "title": "SiteConfigDoc",
+      "description": "Global site copy, hero slides, and spotlight panel content managed by Admin.",
+      "type": "object",
+      "properties": {
+        "catalogSeeded": {
+          "type": "boolean"
+        },
+        "brandTagline": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "heroSubtitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 400
+        },
+        "heroSlideImages": {
+          "type": "array",
+          "description": "Up to 6 hero carousel image URLs or compressed data URLs."
+        },
+        "heroSlideCaptions": {
+          "type": "array",
+          "description": "Up to 6 hero carousel caption strings."
+        },
+        "heroSlideTags": {
+          "type": "array",
+          "description": "Up to 6 hero carousel tag labels."
+        },
+        "electricianTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "electricianDescription": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 400
+        },
+        "electricianImage": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300000
+        },
+        "moversTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "moversDescription": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 400
+        },
+        "moversImage": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300000
+        },
+        "turnkeyTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "turnkeyDescription": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 500
+        },
+        "turnkeyImage": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "catalogSeeded",
+        "brandTagline",
+        "heroSubtitle",
+        "heroSlideImages",
+        "heroSlideCaptions",
+        "heroSlideTags",
+        "electricianTitle",
+        "electricianDescription",
+        "electricianImage",
+        "moversTitle",
+        "moversDescription",
+        "moversImage",
+        "turnkeyTitle",
+        "turnkeyDescription",
+        "turnkeyImage",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized CMS administrator profile document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/deviceCarts/{deviceId}": {
+      "schema": { "$ref": "#/entities/DeviceCart" },
+      "description": "Device-scoped cart root document."
+    },
+    "/deviceCarts/{deviceId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/CartItem" },
+      "description": "Individual saved services inside a device's persistent cart."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/CategoryDoc" },
+      "description": "Publicly readable home service categories editable only by verified admins."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceDoc" },
+      "description": "Publicly readable home services editable only by verified admins."
+    },
+    "/siteConfig/{docId}": {
+      "schema": { "$ref": "#/entities/SiteConfigDoc" },
+      "description": "Publicly readable global site configuration (hero slider & spotlight visuals/texts) editable only by verified admins."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Verified administrator allowlist documents keyed by UID."
+    }
+  }
+}
